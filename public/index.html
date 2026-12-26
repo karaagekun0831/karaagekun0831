@@ -1,124 +1,191 @@
-<!doctype html>
-<html>
-	<head>
-		<meta charset="utf-8" />
-		<meta
-			name="viewport"
-			content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
-		/>
-		<title>Ultraviolet | Sophisticated Web Proxy</title>
-		<meta
-			name="description"
-			content="Ultraviolet is a highly sophisticated proxy used for evading internet censorship or accessing websites in a controlled sandbox using the power of service-workers. Unblock sites today!"
-		/>
-		<meta
-			name="keywords"
-			content="proxy, web proxy, ultraviolet, service workers, unblock websites, unblock chromebook, free web proxy, proxy list, proxy sites, un block chromebook, online proxy, proxy server, proxysite, proxy youtube, bypass securly, bypass iboss, bypass lightspeed filter, holy unblocker, chromebooks, titanium network, unblock youtube, youtube proxy, unblocked youtube, youtube unblocked"
-		/>
-		<meta
-			name="theme-color"
-			media="(prefers-color-scheme: dark)"
-			content="#434c5e"
-		/>
-		<meta name="googlebot" content="index, follow, snippet" />
-		<link rel="shortcut icon" content="favicon.ico" />
-		<link rel="stylesheet" href="index.css" />
-		
-
-		<script src="baremux/index.js"></script>
-		<script src="uv/uv.bundle.js"></script>
-		<script src="uv/uv.config.js"></script>
-
-		<script type="application/ld+json">
-			{
-				"@context": "https://schema.org",
-				"@type": "FAQPage",
-				"mainEntity": [
-					{
-						"@type": "Question",
-						"name": "What is Ultraviolet (Web Proxy)?",
-						"acceptedAnswer": {
-							"@type": "Answer",
-							"text": "Highly sophisticated proxy used for evading internet censorship or accessing websites in a controlled sandbox using the power of service-workers and more!"
-						}
-					},
-					{
-						"@type": "Question",
-						"name": "How do I unblock sites using Ultraviolet?",
-						"acceptedAnswer": {
-							"@type": "Answer",
-							"text": "Simply head to an official site featuring Ultraviolet such as Holy Unblocker or Incognito! You can also self-host Ultraviolet on your own web server for maximum privacy."
-						}
-					},
-					{
-						"@type": "Question",
-						"name": "What if Ultraviolet is blocked or not working?",
-						"acceptedAnswer": {
-							"@type": "Answer",
-							"text": "Join the Titanium Network Discord at discord.gg/unblock!"
-						}
-					}
-				]
-			}
-		</script>
-	</head>
-
-	<body>
-		<div
-			title="Ultraviolet Logo"
-			class="flex-center logo-wrapper header-center"
-		>
-			<img class="logo" src="uv.png" alt="Ultraviolet" />
-			<h1>Ultraviolet | TN</h1>
-		</div>
-		<div class="flex-center desc left-margin">
-			<p>
-				Ultraviolet is highly sophisticated proxy used for evading internet
-				censorship.
-			</p>
-		</div>
-
-		<form id="uv-form" class="flex-center">
-			<input
-				id="uv-search-engine"
-				value="https://www.google.com/search?q=%s"
-				type="hidden"
-			/>
-			<input id="uv-address" type="text" placeholder="Search the web freely" />
-		</form>
-		<div class="desc left-margin">
-			<p id="uv-error"></p>
-			<pre id="uv-error-code"></pre>
-		</div>
-		<footer>
-			<div>
-				<a
-					title="The TitaniumNetwork GitHub organization"
-					href="https://github.com/titaniumnetwork-dev"
-					>TitaniumNetwork</a
-				>
-				<a title="The TitaniumNetwork Discord" href="https://discord.gg/unblock"
-					>Discord</a
-				>
-				<a
-					title="The TompHTTP GitHub organization"
-					href="https://github.com/tomphttp"
-					>TompHTTP</a
-				>
-				<a
-					title="The official deployment repository for Ultraviolet"
-					href="https://github.com/titaniumnetwork-dev/Ultraviolet-App"
-					>GitHub</a
-				>
-				<a title="License information" href="credits.html">Credits</a>
-			</div>
-			<div>
-				<span>Ultraviolet &copy; TN 2023</span>
-			</div>
-		</footer>
-		<iframe style="display: none" id="uv-frame"></iframe>
-		<script src="register-sw.js"></script>
-		<script src="search.js"></script>
-		<script src="index.js"></script>
-	</body>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>電卓</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧮</text></svg>">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; height: 100vh; background: #121212; color: #fff; overflow: hidden; }
+  #calc-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: #1e1e1e; }
+  .calculator { width: 320px; background: #2c2c2c; padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  #calc-display { width: 100%; height: 60px; background: #1a1a1a; color: #fff; font-size: 28px; text-align: right; padding: 10px 15px; border: none; border-radius: 8px; margin-bottom: 15px; }
+  .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .calc-keys button { height: 55px; font-size: 20px; border: none; border-radius: 10px; background: #3d3d3d; color: #fff; cursor: pointer; }
+  .calc-keys button:hover { background: #4d4d4d; }
+  .calc-keys button.op { background: #ff9500; }
+  .calc-keys button.eq { background: #34c759; }
+  #browser-screen { display: none; flex-direction: column; height: 100vh; background: #202124; }
+  #tab-bar { display: flex; background: #171717; padding: 6px 6px 0; gap: 4px; overflow-x: auto; }
+  .tab { background: #292a2d; padding: 8px 12px; border-radius: 8px 8px 0 0; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; max-width: 160px; }
+  .tab.active { background: #35363a; font-weight: bold; }
+  .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .close-btn { color: #9aa0a6; font-weight: bold; }
+  #add-tab { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0 10px; }
+  #nav-bar { display: flex; background: #35363a; padding: 6px; gap: 6px; align-items: center; }
+  #nav-bar button { background: #202124; color: #fff; border: 1px solid #5f6368; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  #panic-btn { background: #d93025 !important; border-color: #d93025 !important; font-weight: bold; }
+  #url-input { flex: 1; background: #202124; border: 1px solid #5f6368; color: #fff; padding: 6px 12px; border-radius: 20px; outline: none; }
+  #frames { flex: 1; position: relative; background: #1a1a1a; }
+  iframe { width: 100%; height: 100%; border: none; position: absolute; top: 0; left: 0; display: none; background: #fff; }
+  iframe.active { display: block; }
+  #status { font-size: 12px; color: #8ab4f8; white-space: nowrap; }
+</style>
+<script src="/baremux/index.js"></script>
+<script src="/uv/uv.bundle.js"></script>
+<script src="/uv/uv.config.js"></script>
+</head>
+<body>
+<div id="calc-screen">
+  <div class="calculator">
+    <input type="text" id="calc-display" value="0" readonly>
+    <div class="calc-keys">
+      <button onclick="clearCalc()">C</button><button onclick="appendCalc('/')">÷</button><button onclick="appendCalc('*')">×</button><button onclick="backspaceCalc()">⌫</button>
+      <button onclick="appendCalc('7')">7</button><button onclick="appendCalc('8')">8</button><button onclick="appendCalc('9')">9</button><button class="op" onclick="appendCalc('-')">-</button>
+      <button onclick="appendCalc('4')">4</button><button onclick="appendCalc('5')">5</button><button onclick="appendCalc('6')">6</button><button class="op" onclick="appendCalc('+')">+</button>
+      <button onclick="appendCalc('1')">1</button><button onclick="appendCalc('2')">2</button><button onclick="appendCalc('3')">3</button><button class="eq" onclick="calculate()">=</button>
+      <button onclick="appendCalc('0')" style="grid-column: span 2;">0</button><button onclick="appendCalc('.')">.</button>
+    </div>
+  </div>
+</div>
+<div id="browser-screen">
+  <div id="tab-bar"><button id="add-tab" title="新しいタブ">+</button></div>
+  <div id="nav-bar">
+    <button onclick="goBack()" title="戻る">←</button>
+    <button onclick="reloadTab()" title="再読み込み">↻</button>
+    <input type="text" id="url-input" placeholder="URL（例: poki.com）または検索ワード..." onkeydown="if(event.key==='Enter') navigate()">
+    <button onclick="navigate()">移動</button>
+    <span id="status">待機中</span>
+    <button id="panic-btn" onclick="lockToCalc()">電卓に戻る</button>
+  </div>
+  <div id="frames"></div>
+</div>
+<script>
+  const PASSCODE = "1234";
+  let calcInput = "";
+  let tabs = [];
+  let activeId = null;
+  let ready = false;
+  function updateCalcDisplay(v) { document.getElementById('calc-display').value = v || "0"; }
+  function appendCalc(c) { calcInput += c; updateCalcDisplay(calcInput); }
+  function clearCalc() { calcInput = ""; updateCalcDisplay("0"); }
+  function backspaceCalc() { calcInput = calcInput.slice(0, -1); updateCalcDisplay(calcInput); }
+  function calculate() {
+    if (calcInput === PASSCODE) { clearCalc(); unlockBrowser(); return; }
+    try { calcInput = String(Function('"use strict";return (' + calcInput + ')')()); updateCalcDisplay(calcInput); }
+    catch { updateCalcDisplay("エラー"); calcInput = ""; }
+  }
+  async function unlockBrowser() {
+    document.getElementById('calc-screen').style.display = 'none';
+    document.getElementById('browser-screen').style.display = 'flex';
+    if (!ready) await initEngine();
+    if (tabs.length === 0) createTab('https://duckduckgo.com');
+  }
+  function lockToCalc() {
+    document.getElementById('browser-screen').style.display = 'none';
+    document.getElementById('calc-screen').style.display = 'flex';
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lockToCalc(); });
+  async function initEngine() {
+    const st = document.getElementById('status');
+    try {
+      st.textContent = "SW登録中...";
+      await navigator.serviceWorker.register("/sw.js", { scope: "/uv/service/" });
+      await navigator.serviceWorker.ready;
+      st.textContent = "通信接続中...";
+      const conn = new BareMux.BareMuxConnection("/baremux/worker.js");
+      const wispUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/";
+      await conn.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
+      ready = true;
+      st.textContent = "接続OK";
+    } catch (e) {
+      st.textContent = "エラー: " + e.message;
+      console.error(e);
+    }
+  }
+  function toProxyUrl(input) {
+    let url = input.trim() || 'https://duckduckgo.com';
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = (url.includes('.') && !url.includes(' '))
+        ? 'https://' + url
+        : 'https://duckduckgo.com' + encodeURIComponent(url);
+    }
+    return __uv$config.prefix + __uv$config.encodeUrl(url);
+  }
+  function createTab(url = 'https://duckduckgo.com') {
+    const id = 'tab-' + Date.now();
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
+    document.getElementById('frames').appendChild(iframe);
+    const tabObj = { id, url, title: '読み込み中', iframe, lastActive: Date.now(), suspended: false };
+    tabs.push(tabObj);
+    switchTab(id);
+    loadUrl(tabObj, url);
+  }
+  function loadUrl(tabObj, rawUrl) {
+    tabObj.url = rawUrl;
+    tabObj.title = rawUrl.replace(/^https?:\/\//, '').split('/')[0];
+    tabObj.suspended = false;
+    tabObj.iframe.src = toProxyUrl(rawUrl);
+    renderTabs();
+  }
+  function switchTab(id) {
+    activeId = id;
+    tabs.forEach(t => {
+      const active = t.id === id;
+      t.iframe.classList.toggle('active', active);
+      if (active) {
+        t.lastActive = Date.now();
+        document.getElementById('url-input').value = t.url;
+        if (t.suspended) loadUrl(t, t.url);
+      }
+    });
+    renderTabs();
+  }
+  function closeTab(id, e) {
+    e.stopPropagation();
+    const idx = tabs.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    tabs[idx].iframe.remove();
+    tabs.splice(idx, 1);
+    if (tabs.length === 0) createTab();
+    else switchTab(tabs[Math.max(0, idx - 1)].id);
+  }
+  function navigate() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (tab) loadUrl(tab, document.getElementById('url-input').value);
+  }
+  function reloadTab() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (tab) loadUrl(tab, tab.url);
+  }
+  function goBack() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (tab && tab.iframe.contentWindow) tab.iframe.contentWindow.history.back();
+  }
+  function renderTabs() {
+    const bar = document.getElementById('tab-bar');
+    const addBtn = document.getElementById('add-tab');
+    bar.querySelectorAll('.tab').forEach(el => el.remove());
+    tabs.forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'tab' + (t.id === activeId ? ' active' : '');
+      div.onclick = () => switchTab(t.id);
+      div.innerHTML = `<span>${t.suspended ? '💤 ' : ''}${t.title}</span><span style="margin-left:6px;color:#aaa" onclick="closeTab('${t.id}', event)">×</span>`;
+      bar.insertBefore(div, addBtn);
+    });
+  }
+  setInterval(() => {
+    const now = Date.now();
+    tabs.forEach(t => {
+      if (t.id !== activeId && !t.suspended && (now - t.lastActive > 180000)) {
+        t.iframe.src = 'about:blank';
+        t.suspended = true;
+      }
+    });
+    renderTabs();
+  }, 30000);
+  document.getElementById('add-tab').onclick = () => createTab();
+</script>
+</body>
 </html>

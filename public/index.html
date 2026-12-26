@@ -15,17 +15,30 @@
   .calc-keys button:hover { background: #4d4d4d; }
   .calc-keys button.op { background: #ff9500; }
   .calc-keys button.eq { background: #34c759; }
+
   #browser-screen { display: none; flex-direction: column; height: 100vh; background: #202124; }
   #tab-bar { display: flex; background: #171717; padding: 6px 6px 0; gap: 4px; overflow-x: auto; }
-  .tab { background: #292a2d; padding: 8px 12px; border-radius: 8px 8px 0 0; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; max-width: 160px; }
+  .tab { background: #292a2d; padding: 7px 12px; border-radius: 8px 8px 0 0; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; max-width: 160px; user-select: none; }
   .tab.active { background: #35363a; font-weight: bold; }
   .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .close-btn { color: #9aa0a6; font-weight: bold; }
+  .close-btn:hover { color: #fff; }
   #add-tab { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0 10px; }
+
   #nav-bar { display: flex; background: #35363a; padding: 6px; gap: 6px; align-items: center; }
-  #nav-bar button { background: #202124; color: #fff; border: 1px solid #5f6368; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  #nav-bar button { background: #202124; color: #fff; border: 1px solid #5f6368; border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; font-size: 13px; }
+  #nav-bar button:hover { background: #3c4043; }
+  #star-btn { color: #fdd663 !important; }
   #panic-btn { background: #d93025 !important; border-color: #d93025 !important; font-weight: bold; }
-  #url-input { flex: 1; background: #202124; border: 1px solid #5f6368; color: #fff; padding: 6px 12px; border-radius: 20px; outline: none; }
+  #url-input { flex: 1; background: #202124; border: 1px solid #5f6368; color: #fff; padding: 6px 12px; border-radius: 20px; outline: none; font-size: 13px; }
+
+  /* ブックマークバー */
+  #bookmark-bar { display: flex; background: #292a2d; padding: 4px 8px; gap: 6px; align-items: center; border-bottom: 1px solid #3c4043; overflow-x: auto; min-height: 30px; }
+  .bm-item { background: #35363a; color: #e8eaed; border-radius: 12px; padding: 3px 10px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .bm-item:hover { background: #484a4f; }
+  .bm-del { color: #9aa0a6; font-size: 11px; }
+  .bm-del:hover { color: #f28b82; }
+
   #frames { flex: 1; position: relative; background: #1a1a1a; }
   iframe { width: 100%; height: 100%; border: none; position: absolute; top: 0; left: 0; display: none; background: #fff; }
   iframe.active { display: block; }
@@ -48,24 +61,76 @@
     </div>
   </div>
 </div>
+
 <div id="browser-screen">
   <div id="tab-bar"><button id="add-tab" title="新しいタブ">+</button></div>
   <div id="nav-bar">
     <button onclick="goBack()" title="戻る">←</button>
+    <button onclick="goForward()" title="進む">→</button>
     <button onclick="reloadTab()" title="再読み込み">↻</button>
     <input type="text" id="url-input" placeholder="URL（例: poki.com）または検索ワード..." onkeydown="if(event.key==='Enter') navigate()">
+    <button id="star-btn" onclick="addBookmark()" title="今のページをブックマークに追加">★ 追加</button>
     <button onclick="navigate()">移動</button>
+    <button onclick="toggleFullscreen()" title="今の画面を全画面表示">⛶ 全画面</button>
     <span id="status">待機中</span>
     <button id="panic-btn" onclick="lockToCalc()">電卓に戻る</button>
   </div>
+  <div id="bookmark-bar"></div>
   <div id="frames"></div>
 </div>
+
 <script>
   const PASSCODE = "1234";
   let calcInput = "";
   let tabs = [];
   let activeId = null;
   let ready = false;
+
+  // 初期ブックマーク（LocalStorageに保存）
+  const defaultBookmarks = [
+    { name: "🔍 DuckDuckGo", url: "https://duckduckgo.com" },
+    { name: "🎮 Poki", url: "https://poki.com" },
+    { name: "🕹️ CrazyGames", url: "https://crazygames.com" },
+    { name: "⚔️ G123", url: "https://g123.jp" }
+  ];
+  let bookmarks = JSON.parse(localStorage.getItem("my_proxy_bookmarks") || "null") || defaultBookmarks;
+
+  function saveBookmarks() {
+    localStorage.setItem("my_proxy_bookmarks", JSON.stringify(bookmarks));
+    renderBookmarks();
+  }
+
+  function renderBookmarks() {
+    const bar = document.getElementById('bookmark-bar');
+    bar.innerHTML = '';
+    bookmarks.forEach((bm, index) => {
+      const item = document.createElement('div');
+      item.className = 'bm-item';
+      item.onclick = () => {
+        const tab = tabs.find(t => t.id === activeId);
+        if (tab) loadUrl(tab, bm.url);
+        else createTab(bm.url);
+      };
+      item.innerHTML = `<span>${bm.name}</span><span class="bm-del" title="削除" onclick="removeBookmark(${index}, event)">×</span>`;
+      bar.appendChild(item);
+    });
+  }
+
+  function addBookmark() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (!tab) return;
+    const name = prompt("ブックマーク名を入力してください:", tab.title || tab.url);
+    if (!name) return;
+    bookmarks.push({ name: name.trim(), url: tab.url });
+    saveBookmarks();
+  }
+
+  function removeBookmark(index, e) {
+    e.stopPropagation();
+    bookmarks.splice(index, 1);
+    saveBookmarks();
+  }
+
   function updateCalcDisplay(v) { document.getElementById('calc-display').value = v || "0"; }
   function appendCalc(c) { calcInput += c; updateCalcDisplay(calcInput); }
   function clearCalc() { calcInput = ""; updateCalcDisplay("0"); }
@@ -75,22 +140,47 @@
     try { calcInput = String(Function('"use strict";return (' + calcInput + ')')()); updateCalcDisplay(calcInput); }
     catch { updateCalcDisplay("エラー"); calcInput = ""; }
   }
+
   async function unlockBrowser() {
     document.getElementById('calc-screen').style.display = 'none';
     document.getElementById('browser-screen').style.display = 'flex';
+    renderBookmarks();
     if (!ready) await initEngine();
     if (tabs.length === 0) createTab('https://duckduckgo.com');
   }
+
   function lockToCalc() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.getElementById('browser-screen').style.display = 'none';
     document.getElementById('calc-screen').style.display = 'flex';
   }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lockToCalc(); });
+
+  // キーボードショートカット（Escで電卓戻り、Alt+数字でタブ切り替え）
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.fullscreenElement) lockToCalc();
+    if (e.altKey && e.key >= '1' && e.key <= '9') {
+      const idx = parseInt(e.key, 10) - 1;
+      if (tabs[idx]) switchTab(tabs[idx].id);
+    }
+  });
+
+  function toggleFullscreen() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (!tab) return;
+    if (!document.fullscreenElement) {
+      tab.iframe.requestFullscreen().catch(() => {
+        document.getElementById('frames').requestFullscreen().catch(() => {});
+      });
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
   async function initEngine() {
     const st = document.getElementById('status');
     try {
       st.textContent = "SW登録中...";
-      await navigator.serviceWorker.register("/sw.js", { scope: "/uv/service/" });
+      await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       st.textContent = "通信接続中...";
       const conn = new BareMux.BareMuxConnection("/baremux/worker.js");
@@ -100,9 +190,9 @@
       st.textContent = "接続OK";
     } catch (e) {
       st.textContent = "エラー: " + e.message;
-      console.error(e);
     }
   }
+
   function toProxyUrl(input) {
     let url = input.trim() || 'https://duckduckgo.com';
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
@@ -112,16 +202,63 @@
     }
     return __uv$config.prefix + __uv$config.encodeUrl(url);
   }
+
+  function fromProxyUrl(proxied) {
+    try {
+      const path = new URL(proxied, location.origin).pathname;
+      if (path.startsWith(__uv$config.prefix)) {
+        return __uv$config.decodeUrl(path.slice(__uv$config.prefix.length));
+      }
+    } catch {}
+    return proxied;
+  }
+
+  function attachTabInterceptor(tabObj) {
+    tabObj.iframe.addEventListener('load', () => {
+      try {
+        const win = tabObj.iframe.contentWindow;
+        const doc = tabObj.iframe.contentDocument;
+        if (!win || !doc) return;
+
+        if (doc.title) tabObj.title = doc.title;
+        if (win.location && win.location.pathname.startsWith(__uv$config.prefix)) {
+          tabObj.url = fromProxyUrl(win.location.href);
+          if (tabObj.id === activeId) {
+            document.getElementById('url-input').value = tabObj.url;
+          }
+        }
+        renderTabs();
+
+        win.open = function(url) {
+          if (url) createTab(fromProxyUrl(url));
+          return null;
+        };
+
+        doc.addEventListener('click', (e) => {
+          const link = e.target.closest('a');
+          if (!link) return;
+          if (link.target === '_blank' || e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (link.href) createTab(fromProxyUrl(link.href));
+          }
+        }, true);
+      } catch (e) {}
+    });
+  }
+
   function createTab(url = 'https://duckduckgo.com') {
-    const id = 'tab-' + Date.now();
+    const id = 'tab-' + Date.now() + Math.random().toString(36).slice(2, 5);
     const iframe = document.createElement('iframe');
     iframe.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
     document.getElementById('frames').appendChild(iframe);
     const tabObj = { id, url, title: '読み込み中', iframe, lastActive: Date.now(), suspended: false };
+    attachTabInterceptor(tabObj);
     tabs.push(tabObj);
     switchTab(id);
     loadUrl(tabObj, url);
   }
+
   function loadUrl(tabObj, rawUrl) {
     tabObj.url = rawUrl;
     tabObj.title = rawUrl.replace(/^https?:\/\//, '').split('/')[0];
@@ -129,6 +266,7 @@
     tabObj.iframe.src = toProxyUrl(rawUrl);
     renderTabs();
   }
+
   function switchTab(id) {
     activeId = id;
     tabs.forEach(t => {
@@ -142,6 +280,7 @@
     });
     renderTabs();
   }
+
   function closeTab(id, e) {
     e.stopPropagation();
     const idx = tabs.findIndex(t => t.id === id);
@@ -151,9 +290,11 @@
     if (tabs.length === 0) createTab();
     else switchTab(tabs[Math.max(0, idx - 1)].id);
   }
+
   function navigate() {
     const tab = tabs.find(t => t.id === activeId);
     if (tab) loadUrl(tab, document.getElementById('url-input').value);
+    else createTab(document.getElementById('url-input').value);
   }
   function reloadTab() {
     const tab = tabs.find(t => t.id === activeId);
@@ -163,6 +304,11 @@
     const tab = tabs.find(t => t.id === activeId);
     if (tab && tab.iframe.contentWindow) tab.iframe.contentWindow.history.back();
   }
+  function goForward() {
+    const tab = tabs.find(t => t.id === activeId);
+    if (tab && tab.iframe.contentWindow) tab.iframe.contentWindow.history.forward();
+  }
+
   function renderTabs() {
     const bar = document.getElementById('tab-bar');
     const addBtn = document.getElementById('add-tab');
@@ -170,11 +316,17 @@
     tabs.forEach(t => {
       const div = document.createElement('div');
       div.className = 'tab' + (t.id === activeId ? ' active' : '');
+      div.title = "クリックで切替 / 右クリックでタブ複製";
       div.onclick = () => switchTab(t.id);
-      div.innerHTML = `<span>${t.suspended ? '💤 ' : ''}${t.title}</span><span style="margin-left:6px;color:#aaa" onclick="closeTab('${t.id}', event)">×</span>`;
+      div.oncontextmenu = (e) => {
+        e.preventDefault();
+        createTab(t.url);
+      };
+      div.innerHTML = `<span>${t.suspended ? '💤 ' : ''}${t.title}</span><span class="close-btn" onclick="closeTab('${t.id}', event)">×</span>`;
       bar.insertBefore(div, addBtn);
     });
   }
+
   setInterval(() => {
     const now = Date.now();
     tabs.forEach(t => {
@@ -185,6 +337,7 @@
     });
     renderTabs();
   }, 30000);
+
   document.getElementById('add-tab').onclick = () => createTab();
 </script>
 </body>

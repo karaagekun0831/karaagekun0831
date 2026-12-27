@@ -13,6 +13,7 @@ const publicPath = path.join(__dirname, "../public");
 
 const app = express();
 
+// /pc-mode 用の転送設定（パス書き換えあり）
 const pcProxy = createProxyMiddleware({
   target: "http://127.0.0.1:8081",
   changeOrigin: true,
@@ -26,7 +27,22 @@ const pcProxy = createProxyMiddleware({
   },
 });
 
+// KasmVNC がルート直下に要求する映像・音声・UIファイル用の転送設定
+const kasmDirectProxy = createProxyMiddleware({
+  target: "http://127.0.0.1:8081",
+  changeOrigin: true,
+  ws: true,
+  on: {
+    proxyRes: (proxyRes) => {
+      delete proxyRes.headers["x-frame-options"];
+      delete proxyRes.headers["content-security-policy"];
+    },
+  },
+});
+
 app.use("/pc-mode", pcProxy);
+app.use(["/websockify", "/audio.js", "/kasmvnc.js", "/dist", "/vendor", "/app", "/core"], kasmDirectProxy);
+
 app.use(express.static(publicPath));
 app.use("/uv/", express.static(uvPath));
 app.use("/epoxy/", express.static(epoxyPath));
@@ -42,6 +58,8 @@ server.on("request", (req, res) => app.handle(req, res));
 server.on("upgrade", (req, socket, head) => {
   if (req.url.startsWith("/pc-mode")) {
     pcProxy.upgrade(req, socket, head);
+  } else if (req.url.startsWith("/websockify")) {
+    kasmDirectProxy.upgrade(req, socket, head);
   } else if (req.url.endsWith("/wisp/")) {
     socket.setNoDelay(true);
     wisp.routeRequest(req, socket, head);

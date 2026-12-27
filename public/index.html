@@ -179,7 +179,7 @@
   function openPcMode() {
     const existing = tabs.find(t => t.isPc);
     if (existing) { switchTab(existing.id); return; }
-    const pcUrl = location.origin.replace('-8080.', '-8081.');
+    const pcUrl = '/pc-mode/';
     const id = 'tab-pc-' + Date.now();
     const iframe = document.createElement('iframe');
     iframe.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');

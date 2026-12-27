@@ -1,5 +1,6 @@
 import express from "express";
 import { createServer } from "node:http";
+import { createProxyMiddleware } from "http-proxy-middleware";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
 import { epoxyPath } from "@mercuryworkshop/epoxy-transport";
 import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
@@ -12,6 +13,20 @@ const publicPath = path.join(__dirname, "../public");
 
 const app = express();
 
+const pcProxy = createProxyMiddleware({
+  target: "http://127.0.0.1:8081",
+  changeOrigin: true,
+  ws: true,
+  pathRewrite: { "^/pc-mode": "" },
+  on: {
+    proxyRes: (proxyRes) => {
+      delete proxyRes.headers["x-frame-options"];
+      delete proxyRes.headers["content-security-policy"];
+    },
+  },
+});
+
+app.use("/pc-mode", pcProxy);
 app.use(express.static(publicPath));
 app.use("/uv/", express.static(uvPath));
 app.use("/epoxy/", express.static(epoxyPath));
@@ -25,7 +40,9 @@ const server = createServer();
 server.on("request", (req, res) => app.handle(req, res));
 
 server.on("upgrade", (req, socket, head) => {
-  if (req.url.endsWith("/wisp/")) {
+  if (req.url.startsWith("/pc-mode")) {
+    pcProxy.upgrade(req, socket, head);
+  } else if (req.url.endsWith("/wisp/")) {
     socket.setNoDelay(true);
     wisp.routeRequest(req, socket, head);
   } else {

@@ -1,0 +1,10 @@
+{
+  "name": "Proxy",
+  "postStartCommand": "docker start chrome-browser && node src/index.js",
+  "portsAttributes": {
+    "8080": {
+      "label": "App",
+      "visibility": "public"
+    }
+  }
+}

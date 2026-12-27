@@ -29,10 +29,10 @@
   #nav-bar button { background: #202124; color: #fff; border: 1px solid #5f6368; border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; font-size: 13px; }
   #nav-bar button:hover { background: #3c4043; }
   #star-btn { color: #fdd663 !important; }
+  #pc-btn { background: #1a73e8 !important; border-color: #1a73e8 !important; font-weight: bold; }
   #panic-btn { background: #d93025 !important; border-color: #d93025 !important; font-weight: bold; }
   #url-input { flex: 1; background: #202124; border: 1px solid #5f6368; color: #fff; padding: 6px 12px; border-radius: 20px; outline: none; font-size: 13px; }
 
-  /* ブックマークバー */
   #bookmark-bar { display: flex; background: #292a2d; padding: 4px 8px; gap: 6px; align-items: center; border-bottom: 1px solid #3c4043; overflow-x: auto; min-height: 30px; }
   .bm-item { background: #35363a; color: #e8eaed; border-radius: 12px; padding: 3px 10px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .bm-item:hover { background: #484a4f; }
@@ -71,6 +71,7 @@
     <input type="text" id="url-input" placeholder="URL（例: poki.com）または検索ワード..." onkeydown="if(event.key==='Enter') navigate()">
     <button id="star-btn" onclick="addBookmark()" title="今のページをブックマークに追加">★ 追加</button>
     <button onclick="navigate()">移動</button>
+    <button id="pc-btn" onclick="openPcMode()" title="本物のPC版Chromeを新しいタブで開く">🖥️ PCモード</button>
     <button onclick="toggleFullscreen()" title="今の画面を全画面表示">⛶ 全画面</button>
     <span id="status">待機中</span>
     <button id="panic-btn" onclick="lockToCalc()">電卓に戻る</button>
@@ -86,7 +87,6 @@
   let activeId = null;
   let ready = false;
 
-  // 初期ブックマーク（LocalStorageに保存）
   const defaultBookmarks = [
     { name: "🔍 DuckDuckGo", url: "https://duckduckgo.com" },
     { name: "🎮 Poki", url: "https://poki.com" },
@@ -108,7 +108,7 @@
       item.className = 'bm-item';
       item.onclick = () => {
         const tab = tabs.find(t => t.id === activeId);
-        if (tab) loadUrl(tab, bm.url);
+        if (tab && !tab.isPc) loadUrl(tab, bm.url);
         else createTab(bm.url);
       };
       item.innerHTML = `<span>${bm.name}</span><span class="bm-del" title="削除" onclick="removeBookmark(${index}, event)">×</span>`;
@@ -118,7 +118,7 @@
 
   function addBookmark() {
     const tab = tabs.find(t => t.id === activeId);
-    if (!tab) return;
+    if (!tab || tab.isPc) return;
     const name = prompt("ブックマーク名を入力してください:", tab.title || tab.url);
     if (!name) return;
     bookmarks.push({ name: name.trim(), url: tab.url });
@@ -155,7 +155,6 @@
     document.getElementById('calc-screen').style.display = 'flex';
   }
 
-  // キーボードショートカット（Escで電卓戻り、Alt+数字でタブ切り替え）
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.fullscreenElement) lockToCalc();
     if (e.altKey && e.key >= '1' && e.key <= '9') {
@@ -174,6 +173,21 @@
     } else {
       document.exitFullscreen().catch(() => {});
     }
+  }
+
+  // 本物のPC版Chrome（ポート8081）を専用タブで開く
+  function openPcMode() {
+    const existing = tabs.find(t => t.isPc);
+    if (existing) { switchTab(existing.id); return; }
+    const pcUrl = location.origin.replace('-8080.', '-8081.');
+    const id = 'tab-pc-' + Date.now();
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
+    iframe.src = pcUrl;
+    document.getElementById('frames').appendChild(iframe);
+    const tabObj = { id, url: pcUrl, title: '🖥️ PCモード', iframe, lastActive: Date.now(), suspended: false, isPc: true };
+    tabs.push(tabObj);
+    switchTab(id);
   }
 
   async function initEngine() {
@@ -252,7 +266,7 @@
     const iframe = document.createElement('iframe');
     iframe.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
     document.getElementById('frames').appendChild(iframe);
-    const tabObj = { id, url, title: '読み込み中', iframe, lastActive: Date.now(), suspended: false };
+    const tabObj = { id, url, title: '読み込み中', iframe, lastActive: Date.now(), suspended: false, isPc: false };
     attachTabInterceptor(tabObj);
     tabs.push(tabObj);
     switchTab(id);
@@ -260,6 +274,7 @@
   }
 
   function loadUrl(tabObj, rawUrl) {
+    if (tabObj.isPc) return;
     tabObj.url = rawUrl;
     tabObj.title = rawUrl.replace(/^https?:\/\//, '').split('/')[0];
     tabObj.suspended = false;
@@ -274,8 +289,8 @@
       t.iframe.classList.toggle('active', active);
       if (active) {
         t.lastActive = Date.now();
-        document.getElementById('url-input').value = t.url;
-        if (t.suspended) loadUrl(t, t.url);
+        document.getElementById('url-input').value = t.isPc ? '【PCモード稼働中：中のChromeで直接操作してください】' : t.url;
+        if (t.suspended && !t.isPc) loadUrl(t, t.url);
       }
     });
     renderTabs();
@@ -293,20 +308,22 @@
 
   function navigate() {
     const tab = tabs.find(t => t.id === activeId);
-    if (tab) loadUrl(tab, document.getElementById('url-input').value);
+    if (tab && !tab.isPc) loadUrl(tab, document.getElementById('url-input').value);
     else createTab(document.getElementById('url-input').value);
   }
   function reloadTab() {
     const tab = tabs.find(t => t.id === activeId);
-    if (tab) loadUrl(tab, tab.url);
+    if (!tab) return;
+    if (tab.isPc) tab.iframe.src = tab.url;
+    else loadUrl(tab, tab.url);
   }
   function goBack() {
     const tab = tabs.find(t => t.id === activeId);
-    if (tab && tab.iframe.contentWindow) tab.iframe.contentWindow.history.back();
+    if (tab && !tab.isPc && tab.iframe.contentWindow) tab.iframe.contentWindow.history.back();
   }
   function goForward() {
     const tab = tabs.find(t => t.id === activeId);
-    if (tab && tab.iframe.contentWindow) tab.iframe.contentWindow.history.forward();
+    if (tab && !tab.isPc && tab.iframe.contentWindow) tab.iframe.contentWindow.history.forward();
   }
 
   function renderTabs() {
@@ -316,11 +333,11 @@
     tabs.forEach(t => {
       const div = document.createElement('div');
       div.className = 'tab' + (t.id === activeId ? ' active' : '');
-      div.title = "クリックで切替 / 右クリックでタブ複製";
+      div.title = t.isPc ? "本物のPC版Chrome" : "クリックで切替 / 右クリックでタブ複製";
       div.onclick = () => switchTab(t.id);
       div.oncontextmenu = (e) => {
         e.preventDefault();
-        createTab(t.url);
+        if (!t.isPc) createTab(t.url);
       };
       div.innerHTML = `<span>${t.suspended ? '💤 ' : ''}${t.title}</span><span class="close-btn" onclick="closeTab('${t.id}', event)">×</span>`;
       bar.insertBefore(div, addBtn);
@@ -330,7 +347,7 @@
   setInterval(() => {
     const now = Date.now();
     tabs.forEach(t => {
-      if (t.id !== activeId && !t.suspended && (now - t.lastActive > 180000)) {
+      if (t.id !== activeId && !t.isPc && !t.suspended && (now - t.lastActive > 180000)) {
         t.iframe.src = 'about:blank';
         t.suspended = true;
       }

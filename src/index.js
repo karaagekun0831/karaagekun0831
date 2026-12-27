@@ -13,40 +13,44 @@ const publicPath = path.join(__dirname, "../public");
 
 const app = express();
 
-// /pc-mode 用の転送設定（パス書き換えあり）
+// 1. まず電卓画面と通常のプロキシファイルを最優先で配信（ここは認証なし）
+app.use(express.static(publicPath));
+app.use("/uv/", express.static(uvPath));
+app.use("/epoxy/", express.static(epoxyPath));
+app.use("/baremux/", express.static(baremuxPath));
+
+// 2. PCモード（/pc-mode）専用の中継設定
 const pcProxy = createProxyMiddleware({
   target: "http://127.0.0.1:8081",
   changeOrigin: true,
+  auth: "abc:abc",
   ws: true,
   pathRewrite: { "^/pc-mode": "" },
   on: {
     proxyRes: (proxyRes) => {
       delete proxyRes.headers["x-frame-options"];
       delete proxyRes.headers["content-security-policy"];
+      delete proxyRes.headers["www-authenticate"];
     },
   },
 });
 
-// KasmVNC がルート直下に要求する映像・音声・UIファイル用の転送設定
 const kasmDirectProxy = createProxyMiddleware({
   target: "http://127.0.0.1:8081",
   changeOrigin: true,
+  auth: "abc:abc",
   ws: true,
   on: {
     proxyRes: (proxyRes) => {
       delete proxyRes.headers["x-frame-options"];
       delete proxyRes.headers["content-security-policy"];
+      delete proxyRes.headers["www-authenticate"];
     },
   },
 });
 
 app.use("/pc-mode", pcProxy);
 app.use(["/websockify", "/audio.js", "/kasmvnc.js", "/dist", "/vendor", "/app", "/core"], kasmDirectProxy);
-
-app.use(express.static(publicPath));
-app.use("/uv/", express.static(uvPath));
-app.use("/epoxy/", express.static(epoxyPath));
-app.use("/baremux/", express.static(baremuxPath));
 
 app.use((req, res) => {
   res.status(404).send("Not Found");
